@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and local config (NEVER commit)
+local.settings.json
+.env
+
+# Azure / tooling
+.azure/
+.python_packages/
+.vscode/
