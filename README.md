@@ -1,8 +1,6 @@
-===============================================================================
- PULSEBOARD  -Cloud BI Pipeline-
- UIR - Cloud Computing & Virtualization - Prof. Ouassim Karrakchou & Awatif ROUIJEL
- Student: Yasmine HALFI (solo)            
-===============================================================================
+# PULSEBOARD  -Cloud BI Pipeline-
+# UIR - Cloud Computing & Virtualization - Prof. Ouassim Karrakchou & Awatif ROUIJEL
+# Student: Yasmine HALFI (solo)            
 
 
 ## What it does
