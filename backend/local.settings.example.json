@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
+    "STORAGE_ACCOUNT_URL": "",
+    "DATASETS_CONTAINER": "datasets",
+    "SQL_SERVER": "",
+    "SQL_DATABASE": "PulseBoardDB",
+    "AZURE_CLIENT_ID": ""
+  }
+}

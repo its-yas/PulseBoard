@@ -1,0 +1,11 @@
+.venv/
+.vscode/
+.local_blobs/
+tests/
+__pycache__/
+local.settings.json
+local.settings.example.json
+.azurite/
+__azurite_db_*.json
+__blobstorage__/
+__queuestorage__/

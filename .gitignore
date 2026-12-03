@@ -11,3 +11,12 @@ local.settings.json
 .azure/
 .python_packages/
 .vscode/
+
+# Local file storage used when STORAGE_ACCOUNT_URL is empty
+.local_blobs/
+
+# Azurite emulator data (if started from the project folder)
+.azurite/
+__azurite_db_*.json
+__blobstorage__/
+__queuestorage__/

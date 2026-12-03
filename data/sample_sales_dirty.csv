@@ -1,0 +1,10 @@
+Order_ID , Order_Date, Region ,Category,Product,Quantity,Unit_Price
+ORD-9001,2026-11-02,Rabat,Electronics,Wireless Mouse,2,149.00
+ORD-9001,2026-11-02,Rabat,Electronics,Wireless Mouse,2,149.00
+ORD-9002,2026-11-03, casablanca ,Office,Desk Lamp,1,189.00
+ORD-9003,2026-11-04,Fes,Home,Coffee Mug,abc,39.00
+ORD-9004,04/11/2026,Tangier,Sports,Yoga Mat,1,199.00
+ORD-9005,2026-11-05,Marrakech,Sports,Water Bottle,-3,79.00
+,2026-11-06,Rabat,Home,Plant Pot,2,59.00
+ORD-9006,2026-11-06,Rabat,Home,Throw Blanket,1,159
+ORD-9007,2026-11-07,Rabat,Office,Notebook A5,10,25.00

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulseBoard — Sales KPI Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1d2433; --muted: #667085;
+    --line: #e4e7ec; --accent: #2f6fde; --accent-soft: #dce7fb;
+    --ok: #12805c; --warn: #b54708; --err: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { background: var(--ink); color: #fff; padding: 18px 28px;
+           display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: .3px; }
+  header span { color: #b8c0cc; font-size: 14px; }
+  main { max-width: 1120px; margin: 0 auto; padding: 22px 20px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+          padding: 18px 20px; }
+  .upload { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;
+          text-transform: uppercase; letter-spacing: .5px; }
+  input[type=password], input[type=file] { width: 100%; padding: 8px; border: 1px solid var(--line);
+          border-radius: 6px; background: #fff; font-size: 14px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+           padding: 10px 18px; font-size: 14px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: wait; }
+  #status { margin-top: 12px; font-size: 14px; min-height: 20px; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+  .meta { margin: 18px 0 10px; font-size: 13px; color: var(--muted); display: flex;
+          gap: 16px; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px;
+           background: var(--accent-soft); color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .tile .value { font-size: 26px; font-weight: 600; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 110px; gap: 10px;
+             align-items: center; font-size: 13px; margin: 7px 0; }
+  .bar-track { background: #eef1f5; border-radius: 4px; height: 14px; }
+  .bar { background: var(--accent); height: 14px; border-radius: 4px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .months { display: flex; align-items: flex-end; gap: 10px; height: 170px;
+            border-bottom: 1px solid var(--line); padding-top: 8px; }
+  .month { flex: 1; display: flex; flex-direction: column; align-items: center;
+           justify-content: flex-end; height: 100%; font-size: 12px; }
+  .month .col { width: 70%; background: var(--accent); border-radius: 4px 4px 0 0; }
+  .month .lbl { color: var(--muted); margin-top: 4px; }
+  .report { font-size: 13px; color: var(--muted); }
+  .hidden { display: none; }
+  @media (max-width: 760px) {
+    .upload, .grid { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>PulseBoard</h1>
+  <span>CSV → Azure Blob Storage → Azure Functions → Azure SQL → KPI dashboard</span>
+</header>
+<main>
+  <section class="card">
+    <div class="upload">
+      <div>
+        <label for="key">Function key (upload is protected)</label>
+        <input id="key" type="password" autocomplete="off" placeholder="paste the 'default' function key">
+      </div>
+      <div>
+        <label for="file">Sales CSV file</label>
+        <input id="file" type="file" accept=".csv,text/csv">
+      </div>
+      <button id="send">Upload &amp; process</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <div id="empty" class="meta">No KPIs loaded yet.</div>
+
+  <section id="results" class="hidden">
+    <div class="meta">
+      <span>Dataset: <strong id="m-file"></strong></span>
+      <span>Period: <strong id="m-period"></strong></span>
+      <span>Read from: <span id="m-source" class="badge"></span></span>
+    </div>
+    <div class="tiles">
+      <div class="card tile"><label>Total revenue (MAD)</label><div class="value" id="t-revenue"></div></div>
+      <div class="card tile"><label>Orders</label><div class="value" id="t-orders"></div></div>
+      <div class="card tile"><label>Units sold</label><div class="value" id="t-units"></div></div>
+      <div class="card tile"><label>Avg order value (MAD)</label><div class="value" id="t-aov"></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>Revenue by month</h2><div id="c-month" class="months"></div></div>
+      <div class="card"><h2>Revenue by category</h2><div id="c-category"></div></div>
+      <div class="card"><h2>Revenue by region</h2><div id="c-region"></div></div>
+      <div class="card"><h2>Top 5 products</h2><div id="c-products"></div></div>
+    </div>
+    <div class="card report" style="margin-top:14px">
+      <h2>Data cleaning report</h2>
+      <div id="r-text"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const money = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  const $ = (id) => document.getElementById(id);
+
+  function setStatus(text, cls) { $("status").textContent = text; $("status").className = cls || ""; }
+
+  function bars(containerId, items) {
+    const box = $(containerId); box.replaceChildren();
+    const max = Math.max(...items.map(i => i.revenue), 1);
+    for (const item of items) {
+      const row = document.createElement("div"); row.className = "bar-row";
+      const name = document.createElement("div"); name.textContent = item.label;
+      const track = document.createElement("div"); track.className = "bar-track";
+      const bar = document.createElement("div"); bar.className = "bar";
+      bar.style.width = (100 * item.revenue / max).toFixed(1) + "%";
+      track.appendChild(bar);
+      const val = document.createElement("div"); val.className = "num";
+      val.textContent = money.format(item.revenue);
+      row.append(name, track, val); box.appendChild(row);
+    }
+  }
+
+  function months(items) {
+    const box = $("c-month"); box.replaceChildren();
+    const max = Math.max(...items.map(i => i.revenue), 1);
+    for (const item of items) {
+      const m = document.createElement("div"); m.className = "month";
+      m.title = item.label + ": " + money.format(item.revenue) + " MAD";
+      const col = document.createElement("div"); col.className = "col";
+      col.style.height = (85 * item.revenue / max).toFixed(1) + "%";
+      const lbl = document.createElement("div"); lbl.className = "lbl"; lbl.textContent = item.label;
+      m.append(col, lbl); box.appendChild(m);
+    }
+  }
+
+  function render(data) {
+    const s = data.kpis.summary;
+    $("m-file").textContent = data.dataset.file_name;
+    $("m-period").textContent = s.period_start + " → " + s.period_end;
+    $("m-source").textContent = data.source || "upload response";
+    $("t-revenue").textContent = money.format(s.total_revenue);
+    $("t-orders").textContent = s.total_orders;
+    $("t-units").textContent = s.total_units;
+    $("t-aov").textContent = money.format(s.avg_order_value);
+    months(data.kpis.by_month);
+    bars("c-category", data.kpis.by_category);
+    bars("c-region", data.kpis.by_region);
+    bars("c-products", data.kpis.top_products);
+    const r = data.report;
+    let text = `${r.rows_read} rows read, ${r.rows_valid} kept, ${r.rows_rejected} rejected.`;
+    if (r.rejected_by_reason && Object.keys(r.rejected_by_reason).length) {
+      text += " Reasons: " + Object.entries(r.rejected_by_reason).map(([k, v]) => `${k} (${v})`).join(", ") + ".";
+    }
+    if (data.dataset.blob_path) text += " Raw file stored at " + data.dataset.blob_path + ".";
+    $("r-text").textContent = text;
+    $("empty").classList.add("hidden"); $("results").classList.remove("hidden");
+  }
+
+  async function loadLatest() {
+    try {
+      const res = await fetch("/api/kpis");
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 404) return false;
+      if (!res.ok) return setStatus("Could not load KPIs (" + res.status + "): " + (data.error || "") + " " + (data.details || []).join(" "), "err");
+      render(data);
+      if (data.degraded) { setStatus(data.warning, "warn"); return false; }
+      return true;
+    } catch (e) { setStatus("Could not reach the API: " + e.message, "err"); return false; }
+  }
+
+  $("send").addEventListener("click", async () => {
+    const file = $("file").files[0];
+    const key = $("key").value.trim();
+    if (!key) return setStatus("Paste the function key first.", "warn");
+    if (!file) return setStatus("Choose a CSV file first.", "warn");
+    $("send").disabled = true;
+    setStatus("Uploading and processing… (the first call can take up to a minute if the database is waking up)");
+    try {
+      const url = "/api/upload?name=" + encodeURIComponent(file.name) + "&code=" + encodeURIComponent(key);
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/csv" }, body: await file.text() });
+      const data = await res.json().catch(() => ({}));
+      const steps = data.steps || {};
+      if (res.status === 401) setStatus("401 Unauthorized: the function key is wrong.", "err");
+      else if (res.status === 502 && data.kpis) {
+        // Raw file stored, SQL failed: show the computed KPIs but say clearly they are NOT in SQL
+        data.source = "NOT saved to SQL";
+        render(data);
+        setStatus(data.error + " (" + (steps.sql && steps.sql.error || "unknown error") + ")", "err");
+      }
+      else if (!res.ok) setStatus("Error " + res.status + ": " + (data.error || "upload failed") +
+                                  (data.details ? " " + data.details.join(" ") : "") +
+                                  (steps.blob_raw && steps.blob_raw.error ? " (" + steps.blob_raw.error + ")" : ""), "err");
+      else {
+        data.source = "upload response";
+        render(data);
+        const where = steps.blob_raw.target === "azure-blob" ? "Azure Blob Storage" : steps.blob_raw.target + " (local, not Azure)";
+        if (steps.sql.saved) {
+          // Re-read from the API so the dashboard shows what is actually stored in Azure SQL
+          if (await loadLatest())
+            setStatus("Done: raw file saved to " + where + ", KPIs saved to Azure SQL (dataset #" + steps.sql.dataset_id + ") and re-read from SQL.", "ok");
+          else if (!$("status").className)
+            setStatus("KPIs saved to Azure SQL (dataset #" + steps.sql.dataset_id + "), but re-reading them from /api/kpis failed.", "warn");
+        }
+        else setStatus("Processed locally: raw file saved to " + where + "; SQL is disabled (SQL_SERVER not set), nothing was written to Azure SQL.", "warn");
+      }
+    } catch (e) { setStatus("Network error: " + e.message, "err"); }
+    finally { $("send").disabled = false; }
+  });
+
+  loadLatest();
+</script>
+</body>
+</html>
